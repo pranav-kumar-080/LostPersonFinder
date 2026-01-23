@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Search Persons</h2>
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5>Text Search</h5>
+                <form method="POST">
+                    <input type="text" name="search_query" class="form-control mb-2" placeholder="Name, phone, or address">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-body">
+                <h5>Image Search</h5>
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="file" name="image" class="form-control mb-2" accept="image/*">
+                    <button type="submit" class="btn btn-success">Search by Image</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        {% if results %}
+        <h4>Results ({{ results|length }})</h4>
+        {% for person in results %}
+        <div class="card mb-2">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4">
+                        {% if person.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/' + person.image_filename) }}" 
+                             class="img-fluid rounded">
+                        {% endif %}
+                    </div>
+                    <div class="col-8">
+                        <h5>{{ person.name }}</h5>
+                        <p><strong>Phone:</strong> {{ person.phone }}</p>
+                        <p><strong>Address:</strong> {{ person.address }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% elif request.method == 'POST' %}
+        <div class="alert alert-info">No results found</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

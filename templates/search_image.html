@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Image Search{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-area {
+        border: 3px dashed #ccc;
+        border-radius: 15px;
+        padding: 40px 20px;
+        text-align: center;
+        cursor: pointer;
+        background: #f8f9fa;
+        transition: all 0.3s;
+    }
+    .upload-area:hover, .upload-area.dragover {
+        border-color: #0d6efd;
+        background: #e7f1ff;
+    }
+    .similarity-bar {
+        height: 20px;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #28a745 var(--percentage), #e9ecef var(--percentage));
+        position: relative;
+    }
+    .similarity-bar::after {
+        content: attr(data-percentage) '%';
+        position: absolute;
+        right: 10px;
+        top: 0;
+        line-height: 20px;
+        font-size: 12px;
+        color: #000;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-camera text-success"></i> Search by Image</h2>
+    
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-upload"></i> Upload Photo</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="imageSearchForm">
+                        <div class="upload-area mb-3" id="dropArea">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                            <h5>Drag & Drop Image Here</h5>
+                            <p class="text-muted">or click to browse</p>
+                            <input type="file" class="form-control d-none" name="image" 
+                                   id="imageInput" accept="image/*" required>
+                            <div class="mt-2">
+                                <small class="text-muted">Max size: 16MB | Formats: JPG, PNG, GIF, BMP</small>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mb-3">
+                            <img id="imagePreview" src="#" alt="Preview" 
+                                 class="img-thumbnail d-none" style="max-width: 300px;">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success btn-lg w-100" id="searchBtn">
+                            <i class="fas fa-search"></i> Search for Matches
+                        </button>
+                    </form>
+                    
+                    <hr>
+                    
+                    <div class="text-center">
+                        <a href="/search" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-search"></i> Use Text Search Instead
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            {% if uploaded_image %}
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <h6>Search Image:</h6>
+                    <img src="/static/uploads/{{ uploaded_image }}" 
+                         class="img-thumbnail mb-2" style="max-width: 200px;">
+                    <p class="small text-muted">Uploaded image for matching</p>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if results %}
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-check-circle"></i> Matches Found
+                        <span class="badge bg-light text-dark float-end">{{ results|length }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Minimum similarity: {{ threshold }}%</p>
+                    
+                    {% for person in results %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-3">
+                                    {% if person.image_filename %}
+                                    <img src="/static/uploads/{{ person.image_filename }}" 
+                                         class="img-fluid rounded" style="width: 80px; height: 80px; object-fit: cover;">
+                                    {% endif %}
+                                </div>
+                                <div class="col-9">
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="mb-1">{{ person.name }}</h6>
+                                        <span class="badge bg-success">{{ person.similarity }}%</span>
+                                    </div>
+                                    <p class="small mb-1"><i class="fas fa-phone"></i> {{ person.phone }}</p>
+                                    {% if person.address %}
+                                    <p class="small mb-2"><i class="fas fa-home"></i> {{ person.address|truncate(30) }}</p>
+                                    {% endif %}
+                                    
+                                    <div class="similarity-bar mb-2" 
+                                         style="--percentage: {{ person.similarity }}%;"
+                                         data-percentage="{{ person.similarity }}">
+                                    </div>
+                                    
+                                    <div class="mt-2">
+                                        <a href="tel:{{ person.phone }}" class="btn btn-sm btn-outline-success">
+                                            <i class="fas fa-phone"></i> Call
+                                        </a>
+                                        <a href="/person/{{ person.id }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i> Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            {% elif request.method == 'POST' %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                    <h4>No Matches Found</h4>
+                    <p class="text-muted">No similar persons found in database.</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-lightbulb"></i>
+                        <strong>Suggestions:</strong>
+                        <ul class="mb-0 ps-3">
+                            <li>Try a different photo</li>
+                            <li>Ensure face is clearly visible</li>
+                            <li>Person may not be registered yet</li>
+                        </ul>
+                    </div>
+                    <a href="/register" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i> Register This Person
+                    </a>
+                </div>
+            </div>
+            
+            {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-camera fa-4x text-muted mb-3"></i>
+                    <h4>Ready to Search</h4>
+                    <p class="text-muted">
+                        Upload a photo to find matching persons using image recognition.
+                    </p>
+                    <div class="alert alert-success">
+                        <i class="fas fa-bolt"></i>
+                        <strong>How it works:</strong>
+                        <ul class="mb-0 ps-3">
+                            <li>Upload any photo of a person</li>
+                            <li>System finds visual matches</li>
+                            <li>Shows similarity percentage</li>
+                            <li>Works with different angles</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Drag & drop functionality
+    const dropArea = document.getElementById('dropArea');
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreview');
+    
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropArea.addEventListener(eventName, highlight, false);
+    });
+    
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, unhighlight, false);
+    });
+    
+    dropArea.addEventListener('drop', handleDrop, false);
+    dropArea.addEventListener('click', () => imageInput.click());
+    
+    imageInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            updatePreview(this.files[0]);
+        }
+    });
+    
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    
+    function highlight() {
+        dropArea.classList.add('dragover');
+    }
+    
+    function unhighlight() {
+        dropArea.classList.remove('dragover');
+    }
+    
+    function handleDrop(e) {
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            imageInput.files = files;
+            updatePreview(files[0]);
+        }
+    }
+    
+    function updatePreview(file) {
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imagePreview.src = e.target.result;
+                imagePreview.classList.remove('d-none');
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+</script>
+{% endblock %}

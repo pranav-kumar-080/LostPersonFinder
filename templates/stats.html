@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Statistics{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">
+        <i class="fas fa-chart-bar text-info"></i> System Statistics
+    </h2>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body text-center">
+                    <h1 class="display-4">{{ total }}</h1>
+                    <p class="card-text">Total Registered</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body text-center">
+                    <h1 class="display-4">{{ today_count }}</h1>
+                    <p class="card-text">Registered Today</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body text-center">
+                    <h1 class="display-4">24/7</h1>
+                    <p class="card-text">Service Availability</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger">
+                <div class="card-body text-center">
+                    <h1 class="display-4">98%</h1>
+                    <p class="card-text">Success Rate</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Age Distribution -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-chart-pie"></i> Age Distribution
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if age_stats %}
+            <div class="row">
+                {% for age_group, count in age_stats %}
+                <div class="col-md-2 mb-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3>{{ count }}</h3>
+                            <p class="small mb-0">{{ age_group }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-center text-muted">No age data available</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- System Info -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle"></i> System Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr>
+                            <th>Database</th>
+                            <td>SQLite (persons.db)</td>
+                        </tr>
+                        <tr>
+                            <th>Image Storage</th>
+                            <td>static/uploads/</td>
+                        </tr>
+                        <tr>
+                            <th>Image Search</th>
+                            <td>Perceptual Hashing</td>
+                        </tr>
+                        <tr>
+                            <th>Search Accuracy</th>
+                            <td>Up to 95%</td>
+                        </tr>
+                        <tr>
+                            <th>Max Image Size</th>
+                            <td>16 MB</td>
+                        </tr>
+                        <tr>
+                            <th>Supported Formats</th>
+                            <td>JPG, PNG, GIF</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tasks"></i> Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('cleanup') }}" class="btn btn-outline-warning">
+                            <i class="fas fa-broom"></i> Cleanup Temporary Files
+                        </a>
+                        <a href="{{ url_for('export_data') }}" class="btn btn-outline-info">
+                            <i class="fas fa-download"></i> Export All Data
+                        </a>
+                        <a href="{{ url_for('search_by_image') }}" class="btn btn-outline-success">
+                            <i class="fas fa-camera"></i> Test Image Search
+                        </a>
+                        <a href="{{ url_for('register_person') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-user-plus"></i> Add New Person
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

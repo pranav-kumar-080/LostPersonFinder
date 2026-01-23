@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Found Persons</title>
+    <style>
+        body { font-family: Arial; background: #f0f2f5; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 30px; border-radius: 10px; }
+        h2 { color: #2c3e50; }
+        .person { border: 2px solid #2ecc71; padding: 15px; margin: 10px 0; border-radius: 5px; background: #f9fff9; }
+        .person img { width: 80px; height: 80px; object-fit: cover; border-radius: 5px; }
+        .back { display: block; text-align: center; margin-top: 20px; color: #3498db; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>✅ Found Persons</h2>
+        <p>Total found: {{ found_persons|length }}</p>
+        
+        {% for person in found_persons %}
+        <div class="person">
+            <img src="{{ person.photo_path }}" alt="Photo">
+            <h3>{{ person.name }}</h3>
+            <p>Age: {{ person.age }} | Phone: {{ person.phone }}</p>
+            <p>Found at: {{ person.location }}</p>
+            <p>Found by: {{ person.found_by }} on {{ person.found_time }}</p>
+        </div>
+        {% endfor %}
+        
+        <a href="/" class="back">← Back to Home</a>
+    </div>
+</body>
+</html>

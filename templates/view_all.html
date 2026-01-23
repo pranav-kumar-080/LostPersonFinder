@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>All Registered Persons ({{ persons|length }})</h2>
+<a href="/reset" class="btn btn-danger mb-3" onclick="return confirm('Reset all data?')">Reset Database</a>
+
+<div class="row">
+    {% for person in persons %}
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body">
+                {% if person.image_filename %}
+                <img src="{{ url_for('static', filename='uploads/' + person.image_filename) }}" 
+                     class="img-fluid rounded mb-2">
+                {% endif %}
+                <h5>{{ person.name }}</h5>
+                <p><strong>Phone:</strong> {{ person.phone }}</p>
+                <p><strong>Address:</strong> {{ person.address }}</p>
+                <p><strong>Registered:</strong> {{ person.created_at.strftime('%Y-%m-%d') }}</p>
+                <a href="/delete/{{ person.id }}" class="btn btn-sm btn-danger" 
+                   onclick="return confirm('Delete {{ person.name }}?')">Delete</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

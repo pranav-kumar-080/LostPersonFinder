@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Lost Person System{% endblock %}
+
+{% block content %}
+<div class="text-center py-4">
+    <h1 class="display-5 mb-3">
+        <i class="fas fa-search-location text-primary"></i>
+        Lost Person Identification System
+    </h1>
+    
+    <p class="lead mb-4">
+        Reuniting lost individuals with their families using advanced image recognition.
+    </p>
+    
+    <!-- Stats -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h1 class="display-6">{{ stats.total or 0 }}</h1>
+                    <p class="card-text">Total Registered</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h1 class="display-6">{{ stats.today or 0 }}</h1>
+                    <p class="card-text">Registered Today</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h1 class="display-6">24/7</h1>
+                    <p class="card-text">Active Service</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Feature Cards -->
+    <h3 class="mb-3">How It Works</h3>
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <h5>Register</h5>
+                    <p>Register persons with photos and contact details.</p>
+                    <a href="/register" class="btn btn-primary">Register Person</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h5>Search</h5>
+                    <p>Search by name, phone, or upload a photo.</p>
+                    <a href="/search/image" class="btn btn-success">Image Search</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h5>Reunite</h5>
+                    <p>Find matches and help reunite families.</p>
+                    <a href="/view/all" class="btn btn-warning">View All</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Image Search Highlight -->
+    <div class="card bg-light mb-4">
+        <div class="card-body">
+            <h4 class="card-title">
+                <i class="fas fa-camera text-success"></i> New: Image-Based Search
+            </h4>
+            <p class="card-text">
+                Upload a photo and our system finds visual matches using facial recognition technology.
+            </p>
+            <a href="/search/image" class="btn btn-lg btn-success">
+                <i class="fas fa-camera"></i> Try Image Search
+            </a>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5><i class="fas fa-exclamation-triangle text-danger"></i> Found a Lost Person?</h5>
+                    <p>Search our database or register them.</p>
+                    <a href="/search" class="btn btn-outline-primary w-100">Search Database</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5><i class="fas fa-user-friends text-success"></i> Looking for Someone?</h5>
+                    <p>Upload a photo to search for matches.</p>
+                    <a href="/search/image" class="btn btn-outline-success w-100">Upload Photo</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

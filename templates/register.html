@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Register Person{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-3"><i class="fas fa-user-plus text-primary"></i> Register New Person</h2>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="registerForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" name="name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" name="phone" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" class="form-control" name="email">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Age</label>
+                                <input type="number" class="form-control" name="age" min="1" max="120">
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Address</label>
+                                <textarea class="form-control" name="address" rows="2"></textarea>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Last Seen Location</label>
+                                <input type="text" class="form-control" name="last_seen" 
+                                       placeholder="Where was this person last seen?">
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-control" name="description" rows="3"
+                                          placeholder="Physical description, clothing, special marks..."></textarea>
+                            </div>
+                            <div class="col-12 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-warning">
+                                        <h5 class="mb-0"><i class="fas fa-camera"></i> Photo Upload *</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <input type="file" class="form-control" name="image" 
+                                               accept="image/*" required id="imageInput">
+                                        <div class="form-text">Clear face photo required for image matching</div>
+                                        <div class="text-center mt-3">
+                                            <img id="imagePreview" src="#" alt="Preview" 
+                                                 class="img-thumbnail d-none" style="max-width: 200px;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary btn-lg w-100">
+                                    <i class="fas fa-save"></i> Register Person
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5><i class="fas fa-info-circle"></i> Instructions</h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-check text-success"></i> Use clear face photos</li>
+                        <li class="mb-2"><i class="fas fa-check text-success"></i> Provide accurate information</li>
+                        <li class="mb-2"><i class="fas fa-check text-success"></i> Photos are used for image matching</li>
+                        <li class="mb-2"><i class="fas fa-check text-success"></i> Update if person is found</li>
+                    </ul>
+                    <div class="alert alert-info">
+                        <i class="fas fa-lightbulb"></i> 
+                        Photo quality affects search accuracy. Ensure good lighting and clear visibility.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Image preview
+    document.getElementById('imageInput').addEventListener('change', function(e) {
+        const preview = document.getElementById('imagePreview');
+        const file = e.target.files[0];
+        
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Form validation
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        const phone = document.querySelector('input[name="phone"]').value;
+        const image = document.querySelector('input[name="image"]').files[0];
+        
+        if (phone.length < 10) {
+            e.preventDefault();
+            alert('Please enter a valid phone number (at least 10 digits)');
+            return false;
+        }
+        
+        if (image && image.size > 16 * 1024 * 1024) {
+            e.preventDefault();
+            alert('Image size must be less than 16MB');
+            return false;
+        }
+        
+        return true;
+    });
+</script>
+{% endblock %}
