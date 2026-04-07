@@ -1,27 +1,54 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<h2>All Registered Persons ({{ persons|length }})</h2>
-<a href="/reset" class="btn btn-danger mb-3" onclick="return confirm('Reset all data?')">Reset Database</a>
-
-<div class="row">
-    {% for person in persons %}
-    <div class="col-md-4 mb-3">
-        <div class="card">
-            <div class="card-body">
+<div class="container">
+    <h2 class="mb-3"><i class="fas fa-list text-primary"></i> All Registered Persons ({{ persons|length }})</h2>
+    
+    {% if persons|length > 0 %}
+    <p class="text-muted mb-3">Showing {{ persons|length }} registered person(s)</p>
+    
+    <div class="row">
+        {% for person in persons %}
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100">
                 {% if person.image_filename %}
                 <img src="{{ url_for('static', filename='uploads/' + person.image_filename) }}" 
-                     class="img-fluid rounded mb-2">
+                     class="card-img-top" alt="{{ person.name }}" style="height: 250px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 250px;">
+                    <i class="fas fa-user fa-3x text-muted"></i>
+                </div>
                 {% endif %}
-                <h5>{{ person.name }}</h5>
-                <p><strong>Phone:</strong> {{ person.phone }}</p>
-                <p><strong>Address:</strong> {{ person.address }}</p>
-                <p><strong>Registered:</strong> {{ person.created_at.strftime('%Y-%m-%d') }}</p>
-                <a href="/delete/{{ person.id }}" class="btn btn-sm btn-danger" 
-                   onclick="return confirm('Delete {{ person.name }}?')">Delete</a>
+                <div class="card-body">
+                    <h5 class="card-title">{{ person.name }}</h5>
+                    <p class="card-text">
+                        <small class="text-muted">
+                            <strong>Phone:</strong> <a href="tel:{{ person.phone }}">{{ person.phone }}</a><br>
+                            {% if person.address %}<strong>Address:</strong> {{ person.address[:50] }}{% if person.address|length > 50 %}...{% endif %}<br>{% endif %}
+                            <strong>Registered:</strong> {{ person.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </small>
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="/person/{{ person.id }}" class="btn btn-sm btn-info">
+                            <i class="fas fa-eye"></i> View Details
+                        </a>
+                        <form method="POST" action="/person/{{ person.id }}/delete" style="display: inline;">
+                            <button type="submit" class="btn btn-sm btn-danger w-100" 
+                                    onclick="return confirm('Are you sure you want to delete {{ person.name }}?')">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
+        {% endfor %}
     </div>
-    {% endfor %}
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        <i class="fas fa-info-circle"></i> No persons registered yet. 
+        <a href="/register" class="alert-link">Register a new person</a>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

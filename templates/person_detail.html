@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ person.name }} - Lost Person System{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            {% if person.image_filename %}
+                                <img src="/static/uploads/{{ person.image_filename }}" alt="{{ person.name }}" class="person-image mb-3">
+                            {% else %}
+                                <div class="person-image mb-3 bg-light d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-user fa-3x text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-8">
+                            <h2 class="mb-3">{{ person.name }}</h2>
+                            
+                            <div class="mb-3">
+                                <strong>Phone:</strong>
+                                <a href="tel:{{ person.phone }}">{{ person.phone }}</a>
+                            </div>
+                            
+                            {% if person.email %}
+                            <div class="mb-3">
+                                <strong>Email:</strong>
+                                <a href="mailto:{{ person.email }}">{{ person.email }}</a>
+                            </div>
+                            {% endif %}
+                            
+                            {% if person.age %}
+                            <div class="mb-3">
+                                <strong>Age:</strong> {{ person.age }} years old
+                            </div>
+                            {% endif %}
+                            
+                            {% if person.address %}
+                            <div class="mb-3">
+                                <strong>Address:</strong>
+                                <p>{{ person.address }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            {% if person.last_seen %}
+                            <div class="mb-3">
+                                <strong>Last Seen:</strong>
+                                <p>{{ person.last_seen }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            {% if person.description %}
+                            <div class="mb-3">
+                                <strong>Description:</strong>
+                                <p>{{ person.description }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            <small class="text-muted">
+                                Registered: {{ person.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex gap-2">
+                        <a href="/view/all" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                        <form method="POST" action="/person/{{ person.id }}/delete" style="display: inline;">
+                            <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure?')">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
