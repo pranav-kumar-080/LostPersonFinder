@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-3"><i class="fas fa-upload text-primary"></i> Import Persons from CSV</h2>
+    
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-file-csv"></i> CSV Import</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label">Select CSV File</label>
+                            <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+                            <div class="form-text">
+                                CSV file should contain person data. Existing persons (by phone) will be skipped.
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-upload"></i> Import CSV
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> CSV Format</h5>
+                </div>
+                <div class="card-body">
+                    <p>Your CSV file should have these columns (headers are required):</p>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Column</th>
+                                    <th>Required</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>Name</code></td>
+                                    <td>Yes</td>
+                                    <td>Full name of the person</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Phone</code></td>
+                                    <td>Yes</td>
+                                    <td>Phone number (used as unique identifier)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Email</code></td>
+                                    <td>No</td>
+                                    <td>Email address</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Address</code></td>
+                                    <td>No</td>
+                                    <td>Home address</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Age</code></td>
+                                    <td>No</td>
+                                    <td>Age in years</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Last Seen</code></td>
+                                    <td>No</td>
+                                    <td>Location last seen</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Description</code></td>
+                                    <td>No</td>
+                                    <td>Physical description</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Status</code></td>
+                                    <td>No</td>
+                                    <td>Status: lost, found, or reunited (default: lost)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Found Date</code></td>
+                                    <td>No</td>
+                                    <td>Date found (YYYY-MM-DD HH:MM:SS)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>Found Location</code></td>
+                                    <td>No</td>
+                                    <td>Location where person was found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Note:</strong> Persons with duplicate phone numbers will be skipped.
+                        No photos can be imported via CSV - you'll need to add them manually after import.
+                    </div>
+                    
+                    <a href="/export/csv" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-download"></i> Download Sample CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

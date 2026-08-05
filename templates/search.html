@@ -1,55 +1,126 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<h2>Search Persons</h2>
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <h5>Text Search</h5>
-                <form method="POST">
-                    <input type="text" name="search_query" class="form-control mb-2" placeholder="Name, phone, or address">
-                    <button type="submit" class="btn btn-primary">Search</button>
-                </form>
-            </div>
-        </div>
-        
-        <div class="card mt-3">
-            <div class="card-body">
-                <h5>Image Search</h5>
-                <form method="POST" enctype="multipart/form-data">
-                    <input type="file" name="image" class="form-control mb-2" accept="image/*">
-                    <button type="submit" class="btn btn-success">Search by Image</button>
-                </form>
-            </div>
-        </div>
-    </div>
+<div class="container">
+    <h2 class="mb-3"><i class="fas fa-search text-primary"></i> Advanced Person Search</h2>
     
-    <div class="col-md-6">
-        {% if results %}
-        <h4>Results ({{ results|length }})</h4>
-        {% for person in results %}
-        <div class="card mb-2">
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-4">
-                        {% if person.image_filename %}
-                        <img src="{{ url_for('static', filename='uploads/' + person.image_filename) }}" 
-                             class="img-fluid rounded">
-                        {% endif %}
-                    </div>
-                    <div class="col-8">
-                        <h5>{{ person.name }}</h5>
-                        <p><strong>Phone:</strong> {{ person.phone }}</p>
-                        <p><strong>Address:</strong> {{ person.address }}</p>
-                    </div>
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-filter"></i> Search Filters</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="searchForm">
+                        <!-- Text Search -->
+                        <div class="mb-3">
+                            <label class="form-label">Search Query</label>
+                            <input type="text" name="search_query" class="form-control" 
+                                   placeholder="Name, phone, or address">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Search By</label>
+                            <select name="search_by" class="form-select">
+                                <option value="name">Name</option>
+                                <option value="phone">Phone</option>
+                                <option value="address">Address</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Status Filter -->
+                        <div class="mb-3">
+                            <label class="form-label">Status</label>
+                            <select name="status_filter" class="form-select">
+                                <option value="all">All Status</option>
+                                <option value="lost">Lost</option>
+                                <option value="found">Found</option>
+                                <option value="reunited">Reunited</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Age Range -->
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Min Age</label>
+                                <input type="number" name="age_min" class="form-control" min="0" max="120">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Max Age</label>
+                                <input type="number" name="age_max" class="form-control" min="0" max="120">
+                            </div>
+                        </div>
+                        
+                        <!-- Date Range -->
+                        <div class="mb-3">
+                            <label class="form-label">Registration Date From</label>
+                            <input type="date" name="date_from" class="form-control">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Registration Date To</label>
+                            <input type="date" name="date_to" class="form-control">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
-        {% endfor %}
-        {% elif request.method == 'POST' %}
-        <div class="alert alert-info">No results found</div>
-        {% endif %}
+        
+        <div class="col-lg-8">
+            {% if results %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0">Search Results ({{ results|length }})</h4>
+                <small class="text-muted">Click images to zoom</small>
+            </div>
+            
+            <div class="row">
+                {% for person in results %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100">
+                        {% if person.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/' + person.image_filename) }}" 
+                             class="card-img-top person-image" alt="{{ person.name }}">
+                        {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-user fa-3x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h6 class="card-title">{{ person.name }}</h6>
+                            <p class="card-text small">
+                                <strong>Phone:</strong> <a href="tel:{{ person.phone }}">{{ person.phone }}</a><br>
+                                {% if person.address %}<strong>Address:</strong> {{ person.address[:40] }}{% if person.address|length > 40 %}...{% endif %}<br>{% endif %}
+                                {% if person.age %}<strong>Age:</strong> {{ person.age }} years<br>{% endif %}
+                                <strong>Status:</strong> 
+                                <span class="status-badge status-{{ person.status }}">
+                                    {{ person.status.title() }}
+                                </span><br>
+                                <strong>Registered:</strong> {{ person.created_at.strftime('%Y-%m-%d') }}
+                            </p>
+                            <a href="/person/{{ person.id }}" class="btn btn-sm btn-info w-100">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% elif request.method == 'POST' %}
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle"></i> No persons found matching your search criteria.
+                Try adjusting your filters or search terms.
+            </div>
+            {% else %}
+            <div class="alert alert-secondary" role="alert">
+                <i class="fas fa-search"></i> Use the filters on the left to search for registered persons.
+                You can search by name, phone, address, status, age range, and registration dates.
+            </div>
+            {% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}

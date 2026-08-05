@@ -7,3 +7,4 @@ venv/
 env/
 database.db
 static/uploads/
+*.log

@@ -2,15 +2,23 @@
 LOST PERSON IDENTIFICATION SYSTEM - COMPLETE VERSION
 With Image Matching and All Features
 """
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from flask_wtf import FlaskForm
+from wtforms import StringField, PasswordField, BooleanField, SubmitField
+from wtforms.validators import DataRequired, Email, Length, EqualTo
+import csv
+import io
 import hashlib
 import os
 from werkzeug.utils import secure_filename
-from datetime import datetime
+from datetime import datetime, timedelta
 from PIL import Image
 import imagehash
 import numpy as np
+import bcrypt
+import requests
 
 # Initialize Flask app
 app = Flask(__name__)
@@ -27,6 +35,31 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 # Initialize database
 db = SQLAlchemy(app)
 
+# Initialize Flask-Login
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+login_manager.login_message = 'Please log in to access this page.'
+login_manager.login_message_category = 'info'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
+# WTForms for authentication
+class LoginForm(FlaskForm):
+    username = StringField('Username', validators=[DataRequired()])
+    password = PasswordField('Password', validators=[DataRequired()])
+    remember = BooleanField('Remember Me')
+    submit = SubmitField('Sign In')
+
+class RegistrationForm(FlaskForm):
+    username = StringField('Username', validators=[DataRequired(), Length(min=2, max=150)])
+    email = StringField('Email', validators=[DataRequired(), Email()])
+    password = PasswordField('Password', validators=[DataRequired(), Length(min=6)])
+    confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password')])
+    submit = SubmitField('Register')
+
 # Person Model
 class Person(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -40,10 +73,31 @@ class Person(db.Model):
     image_filename = db.Column(db.String(255))
     image_hash = db.Column(db.String(64))  # SHA256 hash
     perceptual_hash = db.Column(db.String(255))  # For similarity matching
+    status = db.Column(db.String(20), default='lost')  # lost, found, reunited
+    found_date = db.Column(db.DateTime)
+    found_location = db.Column(db.String(200))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     def __repr__(self):
         return f'<Person {self.name} ({self.phone})>'
+
+# User Model for Authentication
+class User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(150), unique=True, nullable=False)
+    email = db.Column(db.String(150), unique=True, nullable=False)
+    password_hash = db.Column(db.String(128), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def set_password(self, password):
+        self.password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    
+    def check_password(self, password):
+        return bcrypt.checkpw(password.encode('utf-8'), self.password_hash.encode('utf-8'))
+    
+    def __repr__(self):
+        return f'<User {self.username}>'
 
 # Helper Functions
 def allowed_file(filename):
@@ -98,6 +152,67 @@ def init_database():
         print("✅ Database initialized successfully!")
 
 # Routes
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """User login"""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    
+    form = LoginForm()
+    if form.validate_on_submit():
+        user = User.query.filter_by(username=form.username.data).first()
+        if user and user.check_password(form.password.data):
+            login_user(user, remember=form.remember.data)
+            next_page = request.args.get('next')
+            flash('Login successful!', 'success')
+            return redirect(next_page) if next_page else redirect(url_for('index'))
+        else:
+            flash('Invalid username or password', 'error')
+    
+    return render_template('login.html', form=form)
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    """User registration"""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    
+    form = RegistrationForm()
+    if form.validate_on_submit():
+        # Check if username or email already exists
+        if User.query.filter_by(username=form.username.data).first():
+            flash('Username already exists', 'error')
+            return redirect(url_for('register'))
+        
+        if User.query.filter_by(email=form.email.data).first():
+            flash('Email already registered', 'error')
+            return redirect(url_for('register'))
+        
+        # Create new user
+        user = User(username=form.username.data, email=form.email.data)
+        user.set_password(form.password.data)
+        
+        # Make first user admin
+        if User.query.count() == 0:
+            user.is_admin = True
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        flash('Registration successful! Please log in.', 'success')
+        return redirect(url_for('login'))
+    
+    return render_template('register_user.html', form=form)
+
+@app.route('/logout')
+@login_required
+def logout():
+    """User logout"""
+    logout_user()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('index'))
+
 @app.route('/')
 def index():
     """Home page"""
@@ -106,14 +221,20 @@ def index():
         db.func.date(Person.created_at) == datetime.today().date()
     ).count()
     
+    lost_count = Person.query.filter_by(status='lost').count()
+    reunited_count = Person.query.filter_by(status='reunited').count()
+    
     stats = {
         'total': total_count,
-        'today': today_count
+        'today': today_count,
+        'lost': lost_count,
+        'reunited': reunited_count
     }
     return render_template('index.html', stats=stats)
 
-@app.route('/register', methods=['GET', 'POST'])
-def register():
+@app.route('/register/person', methods=['GET', 'POST'])
+@login_required
+def register_person():
     """Register a new person"""
     if request.method == 'POST':
         try:
@@ -192,25 +313,62 @@ def register():
 
 @app.route('/search', methods=['GET', 'POST'])
 def search():
-    """Search persons by text"""
+    """Search persons by text with advanced filters"""
     results = []
     search_type = 'name'
     
     if request.method == 'POST':
         search_query = request.form.get('search_query', '').strip()
         search_by = request.form.get('search_by', 'name')
+        status_filter = request.form.get('status_filter', 'all')
+        age_min = request.form.get('age_min', '')
+        age_max = request.form.get('age_max', '')
+        date_from = request.form.get('date_from', '')
+        date_to = request.form.get('date_to', '')
         
+        # Start with base query
+        query = Person.query
+        
+        # Apply text search
         if search_query:
             if search_by == 'name':
-                results = Person.query.filter(Person.name.ilike(f'%{search_query}%')).all()
+                query = query.filter(Person.name.ilike(f'%{search_query}%'))
             elif search_by == 'phone':
-                results = Person.query.filter(Person.phone.ilike(f'%{search_query}%')).all()
+                query = query.filter(Person.phone.ilike(f'%{search_query}%'))
             elif search_by == 'address':
-                results = Person.query.filter(Person.address.ilike(f'%{search_query}%')).all()
+                query = query.filter(Person.address.ilike(f'%{search_query}%'))
             
             search_type = search_by
+        
+        # Apply status filter
+        if status_filter != 'all':
+            query = query.filter(Person.status == status_filter)
+        
+        # Apply age filters
+        if age_min and age_min.isdigit():
+            query = query.filter(Person.age >= int(age_min))
+        if age_max and age_max.isdigit():
+            query = query.filter(Person.age <= int(age_max))
+        
+        # Apply date filters
+        if date_from:
+            try:
+                from_date = datetime.strptime(date_from, '%Y-%m-%d')
+                query = query.filter(Person.created_at >= from_date)
+            except ValueError:
+                pass
+        if date_to:
+            try:
+                to_date = datetime.strptime(date_to, '%Y-%m-%d')
+                query = query.filter(Person.created_at <= to_date)
+            except ValueError:
+                pass
+        
+        results = query.all()
     
-    return render_template('search.html', results=results, search_type=search_type)
+    return render_template('search.html', 
+                         results=results, 
+                         search_type=search_type)
 
 @app.route('/search/image', methods=['GET', 'POST'])
 def search_by_image():
@@ -311,6 +469,27 @@ def delete_person(person_id):
     flash(f'✅ {person.name} has been deleted', 'success')
     return redirect(url_for('view_all'))
 
+@app.route('/person/<int:person_id>/status', methods=['POST'])
+def update_status(person_id):
+    """Update person status"""
+    person = Person.query.get_or_404(person_id)
+    new_status = request.form.get('status')
+    
+    if new_status in ['lost', 'found', 'reunited']:
+        person.status = new_status
+        if new_status == 'found':
+            person.found_date = datetime.utcnow()
+            person.found_location = request.form.get('found_location', '')
+        elif new_status == 'reunited':
+            person.found_date = datetime.utcnow()
+        
+        db.session.commit()
+        flash(f'✅ Status updated to {new_status.title()}', 'success')
+    else:
+        flash('❌ Invalid status', 'error')
+    
+    return redirect(url_for('view_person', person_id=person_id))
+
 @app.route('/api/search/image', methods=['POST'])
 def api_search_image():
     """API endpoint for image search (returns JSON)"""
@@ -365,13 +544,54 @@ def api_search_image():
 
 @app.route('/stats')
 def stats():
-    """Show statistics"""
+    """Show statistics with detailed analytics"""
     total = Person.query.count()
     today = Person.query.filter(
         db.func.date(Person.created_at) == datetime.today().date()
     ).count()
     
-    return render_template('stats.html', total=total, today=today)
+    # Status breakdown
+    lost_count = Person.query.filter_by(status='lost').count()
+    found_count = Person.query.filter_by(status='found').count()
+    reunited_count = Person.query.filter_by(status='reunited').count()
+    
+    # Age distribution
+    age_groups = {
+        '0-18': Person.query.filter(Person.age.between(0, 18)).count(),
+        '19-35': Person.query.filter(Person.age.between(19, 35)).count(),
+        '36-50': Person.query.filter(Person.age.between(36, 50)).count(),
+        '51-65': Person.query.filter(Person.age.between(51, 65)).count(),
+        '66+': Person.query.filter(Person.age >= 66).count(),
+        'Unknown': Person.query.filter(Person.age.is_(None)).count()
+    }
+    
+    # Monthly registrations (last 12 months)
+    monthly_data = []
+    for i in range(11, -1, -1):
+        month_date = datetime.now() - timedelta(days=30*i)
+        month_start = month_date.replace(day=1)
+        if i == 0:
+            month_end = datetime.now()
+        else:
+            next_month = month_date.replace(day=28) + timedelta(days=4)
+            month_end = next_month - timedelta(days=next_month.day)
+        
+        count = Person.query.filter(
+            Person.created_at.between(month_start, month_end)
+        ).count()
+        monthly_data.append({
+            'month': month_start.strftime('%b %Y'),
+            'count': count
+        })
+    
+    return render_template('stats.html', 
+                         total=total, 
+                         today=today,
+                         lost_count=lost_count,
+                         found_count=found_count,
+                         reunited_count=reunited_count,
+                         age_groups=age_groups,
+                         monthly_data=monthly_data)
 
 @app.route('/cleanup')
 def cleanup():
@@ -390,6 +610,124 @@ def cleanup():
         flash(f'Error during cleanup: {str(e)}', 'error')
     
     return redirect(url_for('index'))
+
+@app.route('/export/csv')
+@login_required
+def export_csv():
+    """Export all persons to CSV"""
+    try:
+        persons = Person.query.all()
+        
+        # Create CSV in memory
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow(['ID', 'Name', 'Phone', 'Email', 'Address', 'Age', 'Last Seen', 
+                        'Description', 'Status', 'Found Date', 'Found Location', 'Created At'])
+        
+        # Write data
+        for person in persons:
+            writer.writerow([
+                person.id,
+                person.name,
+                person.phone,
+                person.email or '',
+                person.address or '',
+                person.age or '',
+                person.last_seen or '',
+                person.description or '',
+                person.status,
+                person.found_date.strftime('%Y-%m-%d %H:%M:%S') if person.found_date else '',
+                person.found_location or '',
+                person.created_at.strftime('%Y-%m-%d %H:%M:%S')
+            ])
+        
+        output.seek(0)
+        
+        # Return CSV file
+        from flask import Response
+        return Response(
+            output.getvalue(),
+            mimetype='text/csv',
+            headers={'Content-Disposition': 'attachment; filename=persons_export.csv'}
+        )
+        
+    except Exception as e:
+        flash(f'Error exporting data: {str(e)}', 'error')
+        return redirect(url_for('view_all'))
+
+@app.route('/import/csv', methods=['GET', 'POST'])
+@login_required
+def import_csv():
+    """Import persons from CSV"""
+    if request.method == 'POST':
+        if 'csv_file' not in request.files:
+            flash('No file provided!', 'error')
+            return redirect(request.url)
+        
+        file = request.files['csv_file']
+        if file.filename == '':
+            flash('No file selected!', 'error')
+            return redirect(request.url)
+        
+        if file and file.filename.endswith('.csv'):
+            try:
+                # Read CSV content
+                stream = io.StringIO(file.stream.read().decode("UTF8"), newline=None)
+                csv_reader = csv.DictReader(stream)
+                
+                imported = 0
+                skipped = 0
+                
+                for row in csv_reader:
+                    try:
+                        # Check if person already exists (by phone)
+                        existing = Person.query.filter_by(phone=row.get('Phone', '').strip()).first()
+                        if existing:
+                            skipped += 1
+                            continue
+                        
+                        # Create new person
+                        new_person = Person(
+                            name=row.get('Name', '').strip(),
+                            phone=row.get('Phone', '').strip(),
+                            email=row.get('Email', '').strip() or None,
+                            address=row.get('Address', '').strip() or None,
+                            age=int(row.get('Age', 0)) if row.get('Age', '').strip().isdigit() else None,
+                            last_seen=row.get('Last Seen', '').strip() or None,
+                            description=row.get('Description', '').strip() or None,
+                            status=row.get('Status', 'lost').strip() or 'lost'
+                        )
+                        
+                        # Handle dates
+                        if row.get('Found Date', '').strip():
+                            try:
+                                new_person.found_date = datetime.strptime(row.get('Found Date').strip(), '%Y-%m-%d %H:%M:%S')
+                            except:
+                                pass
+                        
+                        new_person.found_location = row.get('Found Location', '').strip() or None
+                        
+                        db.session.add(new_person)
+                        imported += 1
+                        
+                    except Exception as e:
+                        print(f"Error importing row: {e}")
+                        skipped += 1
+                        continue
+                
+                db.session.commit()
+                flash(f'✅ Imported {imported} persons, skipped {skipped} duplicates', 'success')
+                
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error importing CSV: {str(e)}', 'error')
+        
+        else:
+            flash('Invalid file type! Please upload a CSV file.', 'error')
+    
+    return render_template('import_csv.html')
 
 # Error handlers
 @app.errorhandler(404)

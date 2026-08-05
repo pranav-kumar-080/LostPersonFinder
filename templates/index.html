@@ -13,9 +13,10 @@
         Reuniting lost individuals with their families using advanced image recognition.
     </p>
     
-    <!-- Stats -->
+    {% if current_user.is_authenticated %}
+    <!-- Stats for logged in users -->
     <div class="row mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card text-white bg-primary">
                 <div class="card-body">
                     <h1 class="display-6">{{ stats.total or 0 }}</h1>
@@ -23,7 +24,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card text-white bg-success">
                 <div class="card-body">
                     <h1 class="display-6">{{ stats.today or 0 }}</h1>
@@ -31,52 +32,72 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h1 class="display-6">{{ stats.lost or 0 }}</h1>
+                    <p class="card-text">Currently Lost</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
             <div class="card text-white bg-info">
                 <div class="card-body">
-                    <h1 class="display-6">24/7</h1>
-                    <p class="card-text">Active Service</p>
+                    <h1 class="display-6">{{ stats.reunited or 0 }}</h1>
+                    <p class="card-text">Successfully Reunited</p>
                 </div>
             </div>
         </div>
     </div>
     
-    <!-- Feature Cards -->
-    <h3 class="mb-3">How It Works</h3>
+    <!-- Feature Cards for logged in users -->
+    <h3 class="mb-3">Quick Actions</h3>
     <div class="row mb-4">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card h-100">
                 <div class="card-body text-center">
                     <div class="feature-icon">
                         <i class="fas fa-user-plus"></i>
                     </div>
-                    <h5>Register</h5>
-                    <p>Register persons with photos and contact details.</p>
-                    <a href="/register" class="btn btn-primary">Register Person</a>
+                    <h5>Register Person</h5>
+                    <p>Add a new lost person to the database.</p>
+                    <a href="/register/person" class="btn btn-primary">Register Now</a>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card h-100">
                 <div class="card-body text-center">
                     <div class="feature-icon">
-                        <i class="fas fa-search"></i>
+                        <i class="fas fa-camera"></i>
                     </div>
-                    <h5>Search</h5>
-                    <p>Search by name, phone, or upload a photo.</p>
-                    <a href="/search/image" class="btn btn-success">Image Search</a>
+                    <h5>Image Search</h5>
+                    <p>Find matches using photo similarity.</p>
+                    <a href="/search/image" class="btn btn-success">Search by Image</a>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="card h-100">
                 <div class="card-body text-center">
                     <div class="feature-icon">
-                        <i class="fas fa-users"></i>
+                        <i class="fas fa-list"></i>
                     </div>
-                    <h5>Reunite</h5>
-                    <p>Find matches and help reunite families.</p>
-                    <a href="/view/all" class="btn btn-warning">View All</a>
+                    <h5>View All</h5>
+                    <p>Browse all registered persons.</p>
+                    <a href="/view/all" class="btn btn-warning">View Database</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <h5>Statistics</h5>
+                    <p>View detailed analytics and reports.</p>
+                    <a href="/stats" class="btn btn-info">View Stats</a>
                 </div>
             </div>
         </div>
@@ -86,7 +107,7 @@
     <div class="card bg-light mb-4">
         <div class="card-body">
             <h4 class="card-title">
-                <i class="fas fa-camera text-success"></i> New: Image-Based Search
+                <i class="fas fa-camera text-success"></i> Advanced Image Search
             </h4>
             <p class="card-text">
                 Upload a photo and our system finds visual matches using facial recognition technology.
@@ -118,5 +139,51 @@
             </div>
         </div>
     </div>
+    {% else %}
+    <!-- Welcome message for non-logged in users -->
+    <div class="alert alert-info mb-4">
+        <h4><i class="fas fa-info-circle"></i> Welcome to the Lost Person Identification System</h4>
+        <p>This system helps reunite lost individuals with their families using advanced image recognition technology.</p>
+        <p>Please <a href="/login" class="alert-link">login</a> or <a href="/register" class="alert-link">register</a> to access the system features.</p>
+    </div>
+    
+    <!-- Feature Overview for non-logged in users -->
+    <h3 class="mb-3">System Features</h3>
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <h5>Person Registration</h5>
+                    <p>Register lost persons with photos and contact details.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h5>Advanced Search</h5>
+                    <p>Search by name, phone, or upload photos for similarity matching.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h5>Family Reunification</h5>
+                    <p>Help reunite families through accurate person identification.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

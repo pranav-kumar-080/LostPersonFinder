@@ -60,10 +60,55 @@
                             </div>
                             {% endif %}
                             
+                            <div class="mb-3">
+                                <strong>Status:</strong>
+                                <span class="status-badge status-{{ person.status }}">
+                                    {{ person.status.title() }}
+                                </span>
+                                {% if person.found_date %}
+                                <small class="text-muted ms-2">
+                                    ({{ person.found_date.strftime('%Y-%m-%d %H:%M') }})
+                                </small>
+                                {% endif %}
+                            </div>
+                            
+                            {% if person.found_location %}
+                            <div class="mb-3">
+                                <strong>Found Location:</strong>
+                                <p>{{ person.found_location }}</p>
+                            </div>
+                            {% endif %}
+                            
                             <small class="text-muted">
                                 Registered: {{ person.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
                             </small>
                         </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Status Update Form -->
+                    <div class="mb-3">
+                        <h5>Update Status</h5>
+                        <form method="POST" action="/person/{{ person.id }}/status" class="row g-3">
+                            <div class="col-md-4">
+                                <select name="status" class="form-select" required>
+                                    <option value="lost" {% if person.status == 'lost' %}selected{% endif %}>Lost</option>
+                                    <option value="found" {% if person.status == 'found' %}selected{% endif %}>Found</option>
+                                    <option value="reunited" {% if person.status == 'reunited' %}selected{% endif %}>Reunited</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <input type="text" name="found_location" class="form-control" 
+                                       placeholder="Found location (optional)" 
+                                       value="{{ person.found_location or '' }}">
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-warning w-100">
+                                    <i class="fas fa-edit"></i> Update Status
+                                </button>
+                            </div>
+                        </form>
                     </div>
                     
                     <hr>

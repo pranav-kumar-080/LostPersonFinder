@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Statistics{% endblock %}
+{% block title %}Statistics - Lost Person System{% endblock %}
 
 {% block content %}
 <div class="container">
     <h2 class="mb-4">
-        <i class="fas fa-chart-bar text-info"></i> System Statistics
+        <i class="fas fa-chart-bar text-info"></i> System Statistics & Analytics
     </h2>
-    
+
     <!-- Stats Cards -->
     <div class="row mb-4">
         <div class="col-md-3">
@@ -21,7 +21,7 @@
         <div class="col-md-3">
             <div class="card text-white bg-success">
                 <div class="card-body text-center">
-                    <h1 class="display-4">{{ today_count }}</h1>
+                    <h1 class="display-4">{{ today }}</h1>
                     <p class="card-text">Registered Today</p>
                 </div>
             </div>
@@ -29,56 +29,68 @@
         <div class="col-md-3">
             <div class="card text-white bg-warning">
                 <div class="card-body text-center">
-                    <h1 class="display-4">24/7</h1>
-                    <p class="card-text">Service Availability</p>
+                    <h1 class="display-4">{{ lost_count }}</h1>
+                    <p class="card-text">Currently Lost</p>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card text-white bg-danger">
+            <div class="card text-white bg-info">
                 <div class="card-body text-center">
-                    <h1 class="display-4">98%</h1>
-                    <p class="card-text">Success Rate</p>
+                    <h1 class="display-4">{{ reunited_count }}</h1>
+                    <p class="card-text">Successfully Reunited</p>
                 </div>
             </div>
         </div>
     </div>
-    
-    <!-- Age Distribution -->
-    <div class="card mb-4">
-        <div class="card-header bg-info text-white">
-            <h5 class="mb-0">
-                <i class="fas fa-chart-pie"></i> Age Distribution
-            </h5>
-        </div>
-        <div class="card-body">
-            {% if age_stats %}
-            <div class="row">
-                {% for age_group, count in age_stats %}
-                <div class="col-md-2 mb-3">
-                    <div class="card text-center">
-                        <div class="card-body">
-                            <h3>{{ count }}</h3>
-                            <p class="small mb-0">{{ age_group }}</p>
-                        </div>
-                    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Status Distribution Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Status Distribution</h5>
                 </div>
-                {% endfor %}
+                <div class="card-body">
+                    <canvas id="statusChart" width="400" height="300"></canvas>
+                </div>
             </div>
-            {% else %}
-            <p class="text-center text-muted">No age data available</p>
-            {% endif %}
         </div>
-    </div>
-    
-    <!-- System Info -->
-    <div class="row">
-        <div class="col-md-6">
+
+        <!-- Age Distribution Chart -->
+        <div class="col-lg-6 mb-4">
             <div class="card">
                 <div class="card-header bg-success text-white">
-                    <h5 class="mb-0">
-                        <i class="fas fa-info-circle"></i> System Information
-                    </h5>
+                    <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Age Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="ageChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Registrations Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line"></i> Monthly Registrations (Last 12 Months)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyChart" width="800" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Statistics Table -->
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> System Information</h5>
                 </div>
                 <div class="card-body">
                     <table class="table table-sm">
@@ -104,33 +116,34 @@
                         </tr>
                         <tr>
                             <th>Supported Formats</th>
-                            <td>JPG, PNG, GIF</td>
+                            <td>JPG, PNG, GIF, BMP</td>
                         </tr>
                     </table>
                 </div>
             </div>
         </div>
-        
-        <div class="col-md-6">
+
+        <div class="col-lg-6">
             <div class="card">
                 <div class="card-header bg-warning text-dark">
-                    <h5 class="mb-0">
-                        <i class="fas fa-tasks"></i> Quick Actions
-                    </h5>
+                    <h5 class="mb-0"><i class="fas fa-tasks"></i> Quick Actions</h5>
                 </div>
                 <div class="card-body">
                     <div class="d-grid gap-2">
-                        <a href="{{ url_for('cleanup') }}" class="btn btn-outline-warning">
+                        <a href="/cleanup" class="btn btn-outline-warning">
                             <i class="fas fa-broom"></i> Cleanup Temporary Files
                         </a>
-                        <a href="{{ url_for('export_data') }}" class="btn btn-outline-info">
-                            <i class="fas fa-download"></i> Export All Data
+                        <a href="/export/csv" class="btn btn-outline-info">
+                            <i class="fas fa-download"></i> Export Data (CSV)
                         </a>
-                        <a href="{{ url_for('search_by_image') }}" class="btn btn-outline-success">
+                        <a href="/import/csv" class="btn btn-outline-success">
+                            <i class="fas fa-upload"></i> Import Data (CSV)
+                        </a>
+                        <a href="/search/image" class="btn btn-outline-primary">
                             <i class="fas fa-camera"></i> Test Image Search
                         </a>
-                        <a href="{{ url_for('register_person') }}" class="btn btn-outline-primary">
-                            <i class="fas fa-user-plus"></i> Add New Person
+                        <a href="/register" class="btn btn-outline-secondary">
+                            <i class="fas fa-user-plus"></i> Register New Person
                         </a>
                     </div>
                 </div>
@@ -138,4 +151,114 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Status Distribution Chart
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Lost', 'Found', 'Reunited'],
+            datasets: [{
+                data: [{{ lost_count }}, {{ found_count }}, {{ reunited_count }}],
+                backgroundColor: ['#dc3545', '#ffc107', '#28a745'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Age Distribution Chart
+    const ageCtx = document.getElementById('ageChart').getContext('2d');
+    const ageLabels = {{ age_groups.keys()|list|tojson }};
+    const ageData = {{ age_groups.values()|list|tojson }};
+
+    new Chart(ageCtx, {
+        type: 'bar',
+        data: {
+            labels: ageLabels,
+            datasets: [{
+                label: 'Number of Persons',
+                data: ageData,
+                backgroundColor: '#17a2b8',
+                borderColor: '#138496',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+
+    // Monthly Registrations Chart
+    const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+    const monthlyLabels = {{ monthly_data|map(attribute='month')|list|tojson }};
+    const monthlyCounts = {{ monthly_data|map(attribute='count')|list|tojson }};
+
+    new Chart(monthlyCtx, {
+        type: 'line',
+        data: {
+            labels: monthlyLabels,
+            datasets: [{
+                label: 'Registrations',
+                data: monthlyCounts,
+                borderColor: '#6f42c1',
+                backgroundColor: 'rgba(111, 66, 193, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+});
+</script>
 {% endblock %}
